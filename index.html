@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0D0118">
+  <title>Holi Selfie Filter ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================
+       DESIGN TOKENS
+    ========================================== */
+    :root {
+      --pink:   #FF006E; --orange: #FB5607;
+      --yellow: #FFBE0B; --purple: #8338EC;
+      --blue:   #3A86FF; --green:  #06D6A0;
+
+      --bg-deep:#0D0118;
+      --glass:  rgba(255,255,255,.055);
+      --glass-b:rgba(255,255,255,.11);
+      --text:   #FFFFFF;
+      --text-s: rgba(255,255,255,.6);
+      --text-m: rgba(255,255,255,.32);
+
+      --r-md:18px; --r-lg:28px; --r-xl:42px;
+    }
+
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+    html,body{
+      width:100%; height:100%; overflow:hidden;
+      background:
+        url('https://static.vecteezy.com/system/resources/previews/030/639/551/large_2x/holi-backgrounds-image-hd-free-photo.jpg')
+        center/cover no-repeat fixed;
+    }
+    body{font-family:'DM Sans',sans-serif;color:var(--text)}
+
+    /* ── Dark tint overlay so UI stays readable over the photo ── */
+    #bg-tint{
+      position:fixed;inset:0;z-index:0;pointer-events:none;
+      background:linear-gradient(
+        160deg,
+        rgba(8,1,22,.72) 0%,
+        rgba(14,3,32,.62) 35%,
+        rgba(10,2,28,.68) 70%,
+        rgba(6,2,18,.75) 100%
+      );
+    }
+
+    /* ── Animated color orbs (mix-blend over the photo) ── */
+    .orb{position:fixed;border-radius:50%;pointer-events:none;filter:blur(80px);opacity:.18;z-index:1;mix-blend-mode:screen}
+    .o1{width:400px;height:400px;background:var(--purple);top:-100px;left:-100px;animation:oF 9s ease-in-out infinite}
+    .o2{width:340px;height:340px;background:var(--pink);  bottom:-80px;right:-80px; animation:oF 11s ease-in-out infinite reverse}
+    .o3{width:240px;height:240px;background:var(--blue);  top:38%;left:58%;        animation:oF 13s ease-in-out infinite 2s}
+    .o4{width:200px;height:200px;background:var(--orange);top:18%;right:8%;        animation:oF 8s ease-in-out infinite 1s}
+    .o5{width:170px;height:170px;background:var(--green); bottom:20%;left:5%;      animation:oF 10s ease-in-out infinite 3s}
+    @keyframes oF{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(28px,-28px) scale(1.08)}66%{transform:translate(-18px,18px) scale(.93)}}
+
+    /* Falling gulal particles */
+    #ptcl{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+    .pt{position:absolute;border-radius:50%;opacity:0;animation:ptF linear infinite}
+    @keyframes ptF{0%{opacity:0;transform:translateY(-24px) rotate(0deg)}8%{opacity:.5}88%{opacity:.25}100%{opacity:0;transform:translateY(102vh) rotate(740deg)}}
+
+    /* ── App shell ── */
+    #app{position:relative;z-index:3;width:100%;height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;padding:12px;overflow:hidden}
+
+    /* ── Screens ── */
+    .screen{position:absolute;width:100%;max-width:430px;padding:0 8px;opacity:0;pointer-events:none;transform:translateY(22px);transition:opacity .42s cubic-bezier(.16,1,.3,1),transform .42s cubic-bezier(.16,1,.3,1)}
+    .screen.active{opacity:1;pointer-events:all;transform:translateY(0)}
+    .screen.exit{opacity:0;transform:translateY(-22px);pointer-events:none}
+
+    /* ── Glass card — stronger blur + tint to read over the Holi photo ── */
+    .card{
+      background:rgba(8,2,22,.52);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:var(--r-xl);
+      backdrop-filter:blur(28px) saturate(1.4);
+      -webkit-backdrop-filter:blur(28px) saturate(1.4);
+      padding:24px 20px;position:relative;overflow:hidden;
+      max-height:calc(100dvh - 24px);overflow-y:auto;
+      box-shadow:0 8px 48px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1);
+    }
+    .card::-webkit-scrollbar{display:none}
+    .card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent)}
+
+    /* ── Buttons ── */
+    .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px 20px;border-radius:var(--r-md);font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;border:none;outline:none;transition:transform .14s ease,box-shadow .14s ease;letter-spacing:.01em;-webkit-user-select:none;user-select:none;white-space:nowrap}
+    .btn:active{transform:scale(.95)!important}
+    .btn-p{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;box-shadow:0 4px 28px rgba(255,0,110,.35)}
+    .btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(255,0,110,.45)}
+    .btn-s{background:var(--glass);border:1px solid var(--glass-b);color:var(--text)}
+    .btn-s:hover{background:rgba(255,255,255,.1);transform:translateY(-2px)}
+    .btn-a{background:linear-gradient(135deg,var(--orange),var(--yellow));color:#1a0533;box-shadow:0 4px 28px rgba(251,86,7,.35);font-weight:700}
+    .btn-a:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(251,86,7,.45)}
+    .btn-g{background:linear-gradient(135deg,var(--green),var(--blue));color:#fff;box-shadow:0 4px 28px rgba(6,214,160,.35)}
+    .btn-g:hover{transform:translateY(-2px);box-shadow:0 8px 36px rgba(6,214,160,.45)}
+    .btn-grp{display:flex;flex-direction:column;gap:10px}
+    .btn-row{display:flex;gap:10px}
+    .btn-row .btn{flex:1}
+    .bi{font-size:17px;line-height:1}
+
+    /* ── HOME ── */
+    .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,190,11,.11);border:1px solid rgba(255,190,11,.24);border-radius:100px;padding:5px 13px;font-size:11px;font-weight:700;color:var(--yellow);letter-spacing:.09em;text-transform:uppercase;margin-bottom:20px}
+    .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);animation:bl 2s ease-in-out infinite}
+    @keyframes bl{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.5}}
+    .mega-emoji{font-size:40px;display:block;margin-bottom:14px;animation:wg 3s ease-in-out infinite}
+    @keyframes wg{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(4deg) scale(1.07)}}
+    .home-h{font-family:'Playfair Display',serif;font-size:clamp(28px,7.5vw,40px);font-weight:900;line-height:1.1;letter-spacing:-.02em;margin-bottom:12px}
+    .grad-t{background:linear-gradient(135deg,var(--pink) 0%,var(--orange) 45%,var(--yellow) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .home-sub{font-size:13px;color:var(--text-s);line-height:1.65;margin-bottom:24px;font-weight:300}
+
+    /* ── CAMERA ── */
+    .cam-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:var(--r-lg);overflow:hidden;background:#000;margin-bottom:14px}
+    #cam-video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+    .vf{position:absolute;width:22px;height:22px}
+    .vf-tl{top:8px;left:8px; border-top:2px solid var(--yellow);border-left:2px solid var(--yellow); border-radius:4px 0 0 0}
+    .vf-tr{top:8px;right:8px;border-top:2px solid var(--yellow);border-right:2px solid var(--yellow);border-radius:0 4px 0 0}
+    .vf-bl{bottom:8px;left:8px; border-bottom:2px solid var(--yellow);border-left:2px solid var(--yellow); border-radius:0 0 0 4px}
+    .vf-br{bottom:8px;right:8px;border-bottom:2px solid var(--yellow);border-right:2px solid var(--yellow);border-radius:0 0 4px 0}
+    .cam-ctrl{display:flex;align-items:center;justify-content:center;gap:22px}
+    .shutter{width:68px;height:68px;border-radius:50%;background:white;border:4px solid rgba(255,255,255,.35);box-shadow:0 0 0 5px rgba(255,255,255,.12);cursor:pointer;outline:none;display:flex;align-items:center;justify-content:center;transition:transform .13s ease}
+    .shutter:active{transform:scale(.88)}
+    .shutter-in{width:52px;height:52px;border-radius:50%;background:white;transition:opacity .13s}
+    .shutter:active .shutter-in{opacity:.65}
+    .lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-m);margin-bottom:13px;text-align:center}
+
+    /* ── PREVIEW ── */
+    .prev-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:var(--r-lg);overflow:hidden;background:rgba(0,0,0,.3);border:1px solid var(--glass-b);margin-bottom:18px}
+    .prev-wrap canvas{width:100%;height:100%;object-fit:cover;display:block}
+
+    /* ── QUIZ ── */
+    .q-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .q-pills{display:flex;gap:5px}
+    .q-pill{height:4px;width:26px;border-radius:100px;background:rgba(255,255,255,.13);transition:background .35s,width .35s}
+    .q-pill.done  {background:rgba(255,255,255,.42)}
+    .q-pill.active{background:var(--yellow);width:36px}
+    .q-counter{font-size:11px;font-weight:700;color:var(--text-m);letter-spacing:.08em;text-transform:uppercase}
+
+    .q-eyebrow{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--yellow);margin-bottom:7px}
+    .q-text{font-family:'Playfair Display',serif;font-size:clamp(17px,4.5vw,21px);font-weight:700;line-height:1.3;margin-bottom:18px}
+
+    .q-opts{display:flex;flex-direction:column;gap:8px}
+    .q-opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-md);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:all .16s ease;font-size:13px;font-weight:500;color:var(--text);-webkit-user-select:none;user-select:none}
+    .q-opt:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);transform:translateX(3px)}
+    .q-opt:active{transform:scale(.97)}
+    .q-opt.chosen{background:rgba(255,190,11,.14);border-color:rgba(255,190,11,.5);box-shadow:0 0 18px rgba(255,190,11,.12)}
+    .q-emo{font-size:20px;flex-shrink:0;width:28px;text-align:center}
+
+    /* ── PROCESSING ── */
+    .proc-wrap{display:flex;flex-direction:column;align-items:center;gap:20px;padding:28px 0}
+    .proc-emoji{font-size:52px;animation:sP .85s ease-in-out infinite alternate}
+    @keyframes sP{0%{transform:rotate(-12deg) scale(.9)}100%{transform:rotate(12deg) scale(1.12)}}
+    .prog-track{width:100%;max-width:230px;height:4px;background:rgba(255,255,255,.1);border-radius:100px;overflow:hidden}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--pink),var(--purple),var(--blue));border-radius:100px;animation:pA 2s ease-out forwards}
+    @keyframes pA{from{width:0%}to{width:100%}}
+    .proc-t{font-size:17px;font-weight:600;text-align:center}
+    .proc-s{font-size:12px;color:var(--text-m);text-align:center;margin-top:3px}
+    .dots{display:flex;gap:7px}
+    .dot-c{width:10px;height:10px;border-radius:50%;animation:dB 1.2s ease-in-out infinite}
+    .dc1{background:var(--pink);animation-delay:0s}    .dc2{background:var(--orange);animation-delay:.12s}
+    .dc3{background:var(--yellow);animation-delay:.24s} .dc4{background:var(--green);animation-delay:.36s}
+    .dc5{background:var(--blue);animation-delay:.48s}   .dc6{background:var(--purple);animation-delay:.60s}
+    @keyframes dB{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-10px);opacity:1}}
+
+    /* ── RESULT ── */
+    .res-head{text-align:center;margin-bottom:14px}
+    .res-t{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--pink),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .res-s{font-size:12px;color:var(--text-m);margin-top:3px}
+    .card-wrap{width:100%;aspect-ratio:3/4;border-radius:var(--r-lg);overflow:hidden;margin-bottom:18px}
+    .card-wrap canvas{width:100%;height:100%;display:block}
+
+    /* ── TOAST ── */
+    .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(22,6,48,.96);border:1px solid rgba(255,0,110,.38);color:var(--text);padding:11px 20px;border-radius:100px;font-size:13px;z-index:9999;transition:transform .3s ease;white-space:nowrap;box-shadow:0 4px 22px rgba(0,0,0,.45)}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+
+    #confetti{position:fixed;inset:0;z-index:9999;pointer-events:none}
+    #wc,#file-input{display:none}
+  </style>
+</head>
+<body>
+
+  <!-- Dark tint sits directly over the background photo -->
+  <div id="bg-tint"></div>
+
+  <div class="orb o1"></div><div class="orb o2"></div>
+  <div class="orb o3"></div><div class="orb o4"></div><div class="orb o5"></div>
+  <div id="ptcl"></div>
+  <canvas id="confetti"></canvas>
+  <canvas id="wc"></canvas>
+  <input type="file" id="file-input" accept="image/*">
+
+  <div id="app">
+
+    <!-- ══════ HOME ══════ -->
+    <div class="screen active" id="s-home">
+      <div class="card">
+        <div class="badge"><span class="dot"></span>Holi 2026</div>
+        <span class="mega-emoji">🎨</span>
+        <h1 class="home-h">Turn Your<br>Selfie Into a<br><span class="grad-t">Holi Vibe</span></h1>
+        <p class="home-sub">Snap or upload a selfie, answer 3 quick questions, and get your personalized Holi card with gulal, color water, and your Holi color personality — all in one.</p>
+        <div class="btn-grp">
+          <button class="btn btn-p" id="btn-cam"><span class="bi">📸</span> Click Photo</button>
+          <button class="btn btn-s" id="btn-up"><span class="bi">🖼️</span> Upload Selfie</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ CAMERA ══════ -->
+    <div class="screen" id="s-camera">
+      <div class="card">
+        <p class="lbl">Center your face in the frame</p>
+        <div class="cam-wrap">
+          <video id="cam-video" autoplay muted playsinline></video>
+          <div class="vf vf-tl"></div><div class="vf vf-tr"></div>
+          <div class="vf vf-bl"></div><div class="vf vf-br"></div>
+        </div>
+        <div class="cam-ctrl">
+          <button class="btn btn-s" style="width:auto;padding:11px 18px;font-size:13px" id="btn-cancel-cam">Cancel</button>
+          <button class="shutter" id="btn-shutter"><div class="shutter-in"></div></button>
+          <div style="width:88px"></div>
+        </div>
+        <p style="text-align:center;font-size:11px;color:var(--text-m);margin-top:10px">Front camera used automatically</p>
+      </div>
+    </div>
+
+    <!-- ══════ PREVIEW ══════ -->
+    <div class="screen" id="s-preview">
+      <div class="card">
+        <p class="lbl">Looking good — now let's find your color</p>
+        <div class="prev-wrap">
+          <canvas id="prev-canvas"></canvas>
+          <div class="vf vf-tl"></div><div class="vf vf-tr"></div>
+          <div class="vf vf-bl"></div><div class="vf vf-br"></div>
+        </div>
+        <div class="btn-grp">
+          <button class="btn btn-a" id="btn-start-quiz"><span class="bi">✨</span> Apply Holi Filter</button>
+          <button class="btn btn-s" id="btn-retake"><span class="bi">🔄</span> Retake / Choose Different</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ QUIZ (embedded in filter flow) ══════ -->
+    <div class="screen" id="s-quiz">
+      <div class="card">
+        <div class="q-header">
+          <div class="q-pills">
+            <div class="q-pill active" id="qp0"></div>
+            <div class="q-pill" id="qp1"></div>
+            <div class="q-pill" id="qp2"></div>
+          </div>
+          <div class="q-counter" id="q-counter">1 of 3</div>
+        </div>
+        <p class="q-eyebrow">Find Your Holi Color</p>
+        <h2 class="q-text" id="q-text"></h2>
+        <div class="q-opts" id="q-opts"></div>
+      </div>
+    </div>
+
+    <!-- ══════ PROCESSING ══════ -->
+    <div class="screen" id="s-proc">
+      <div class="card">
+        <div class="proc-wrap">
+          <div class="proc-emoji">🌈</div>
+          <div>
+            <div class="proc-t">Creating Your Holi Card…</div>
+            <div class="proc-s">Mixing gulal, color water &amp; your vibe ✨</div>
+          </div>
+          <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+          <div class="dots">
+            <div class="dot-c dc1"></div><div class="dot-c dc2"></div>
+            <div class="dot-c dc3"></div><div class="dot-c dc4"></div>
+            <div class="dot-c dc5"></div><div class="dot-c dc6"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ RESULT ══════ -->
+    <div class="screen" id="s-result">
+      <div class="card">
+        <div class="res-head">
+          <div class="res-t">Your Holi Card is Ready! 🎉</div>
+          <div class="res-s">Download &amp; share with everyone</div>
+        </div>
+        <div class="card-wrap"><canvas id="share-canvas"></canvas></div>
+        <div class="btn-row">
+          <button class="btn btn-g" id="btn-dl"><span class="bi">⬇️</span> Download</button>
+          <button class="btn btn-s" id="btn-again"><span class="bi">🔁</span> Try Again</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  /* ====================================================
+     STATE
+  ==================================================== */
+  let stream       = null;
+  let srcCanvas    = null;
+  let chosenColor  = null;   // quiz result, set before processing
+
+  /* ====================================================
+     FILTER COLORS PALETTE
+  ==================================================== */
+  const COLORS = [
+    [255,0,110],[251,86,7],[255,190,11],[131,56,236],
+    [58,134,255],[6,214,160],[255,79,216],[255,87,34],[76,201,80]
+  ];
+
+  /* ====================================================
+     HOLI COLOR PERSONALITIES
+  ==================================================== */
+  const PALETTE = {
+    gulabi:{
+      name:'Gulabi Pink', hex:'#FF006E', rgb:[255,0,110], emoji:'🌸',
+      trait:'Bold & Fearless',
+      desc:'You are the one who throws the first color and starts the chaos. Unstoppable, vivid, magnetic — Holi was made for you.',
+      matchName:'Mystic Indigo', matchHex:'#8338EC', matchEmoji:'💜',
+      matchSub:'Depth meets fire',
+      lucky:'Love & Connection'
+    },
+    kesari:{
+      name:'Sacred Saffron', hex:'#FB5607', rgb:[251,86,7], emoji:'🔥',
+      trait:'Fierce & Radiant',
+      desc:'You lead from the front. Your energy turns any street into a festival. Holi follows your footsteps.',
+      matchName:'Gulabi Pink', matchHex:'#FF006E', matchEmoji:'🌸',
+      matchSub:'Electric energy meets passion',
+      lucky:'Courage & Victory'
+    },
+    neela:{
+      name:'Mystic Indigo', hex:'#8338EC', rgb:[131,56,236], emoji:'🌌',
+      trait:'Visionary & Deep',
+      desc:'You see the art in every color splash. Creative, intuitive, quietly powerful — you turn Holi into poetry.',
+      matchName:'Emerald Hara', matchHex:'#06D6A0', matchEmoji:'🌿',
+      matchSub:'Vision meets grounding',
+      lucky:'Wisdom & Clarity'
+    },
+    hara:{
+      name:'Emerald Hara', hex:'#06D6A0', rgb:[6,214,160], emoji:'🌿',
+      trait:'Warm & Nurturing',
+      desc:'You are the heart of every celebration — making sure everyone is included, laughing, and covered in color.',
+      matchName:'Sacred Saffron', matchHex:'#FB5607', matchEmoji:'🔥',
+      matchSub:'Warmth meets fire',
+      lucky:'Joy & Harmony'
+    }
+  };
+
+  /* ====================================================
+     QUIZ DATA
+  ==================================================== */
+  const QUESTIONS = [
+    {
+      text:'How do you enter the Holi battlefield?',
+      opts:[
+        {e:'🎨',t:'First to throw the opening volley',        s:{gulabi:3,kesari:1}},
+        {e:'🥁',t:'Rallying everyone into the chaos',          s:{kesari:3,gulabi:1}},
+        {e:'🎵',t:'Vibing with the music, colors optional',    s:{neela:3,hara:1}},
+        {e:'🤗',t:'Making sure everyone has enough colors',    s:{hara:3,neela:1}},
+      ]
+    },
+    {
+      text:'Drenched in color, you feel…',
+      opts:[
+        {e:'⚡',t:'Electric — you want even more colors',      s:{gulabi:3,neela:1}},
+        {e:'👑',t:'Iconic — you strike the perfect pose',      s:{kesari:3,gulabi:1}},
+        {e:'🎭',t:'Like a living, breathing work of art',      s:{neela:3,kesari:1}},
+        {e:'💕',t:'Grateful — you pull everyone in for a hug', s:{hara:3,neela:1}},
+      ]
+    },
+    {
+      text:'Your Holi superpower would be…',
+      opts:[
+        {e:'💣',t:'Creating legendary color bomb explosions',  s:{gulabi:3,kesari:1}},
+        {e:'🚀',t:'Leading the biggest march in town',         s:{kesari:3,hara:1}},
+        {e:'🌌',t:'Turning the whole event into pure art',     s:{neela:3,gulabi:1}},
+        {e:'🌈',t:'Making every stranger feel like family',    s:{hara:3,neela:1}},
+      ]
+    }
+  ];
+
+  /* ====================================================
+     BACKGROUND PARTICLES
+  ==================================================== */
+  (function(){
+    const c=document.getElementById('ptcl');
+    const cols=['#FF006E','#FB5607','#FFBE0B','#8338EC','#3A86FF','#06D6A0','#FF4FD8'];
+    for(let i=0;i<32;i++){
+      const el=document.createElement('div'); el.className='pt';
+      const s=Math.random()*11+4;
+      el.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-duration:${Math.random()*9+6}s;animation-delay:${Math.random()*12}s;filter:blur(${Math.random()*1.5}px)`;
+      c.appendChild(el);
+    }
+  })();
+
+  /* ====================================================
+     SCREEN TRANSITIONS
+  ==================================================== */
+  function show(id){
+    const prev=document.querySelector('.screen.active');
+    const next=document.getElementById('s-'+id);
+    if(prev===next)return;
+    if(prev){prev.classList.add('exit');prev.classList.remove('active');setTimeout(()=>prev.classList.remove('exit'),450)}
+    setTimeout(()=>next.classList.add('active'),prev?140:0);
+  }
+
+  function toast(msg){
+    const t=document.getElementById('toast');
+    t.textContent=msg; t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'),3200);
+  }
+
+  /* ====================================================
+     CAMERA
+  ==================================================== */
+  async function startCamera(){
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1080},height:{ideal:1080}}});
+      document.getElementById('cam-video').srcObject=stream;
+      await document.getElementById('cam-video').play();
+      show('camera');
+    }catch(e){
+      toast('Camera unavailable — please use Upload instead.');
+      triggerUpload();
+    }
+  }
+
+  function stopCamera(){
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  }
+
+  function capturePhoto(){
+    const v=document.getElementById('cam-video');
+    const side=Math.min(v.videoWidth,v.videoHeight);
+    const wc=document.getElementById('wc');
+    wc.width=side; wc.height=side;
+    const ctx=wc.getContext('2d');
+    ctx.save(); ctx.translate(side,0); ctx.scale(-1,1);
+    ctx.drawImage(v,(v.videoWidth-side)/2,(v.videoHeight-side)/2,side,side,0,0,side,side);
+    ctx.restore();
+    stopCamera();
+    loadPreview(wc.toDataURL('image/jpeg',.92));
+  }
+
+  /* ====================================================
+     UPLOAD
+  ==================================================== */
+  function triggerUpload(){
+    document.getElementById('file-input').value='';
+    document.getElementById('file-input').click();
+  }
+  document.getElementById('file-input').addEventListener('change',e=>{
+    const f=e.target.files[0]; if(!f)return;
+    const r=new FileReader();
+    r.onload=ev=>loadPreview(ev.target.result);
+    r.readAsDataURL(f);
+  });
+
+  /* ====================================================
+     PREVIEW
+  ==================================================== */
+  function loadPreview(dataUrl){
+    const img=new Image();
+    img.onload=()=>{
+      const side=Math.min(img.width,img.height);
+      const pc=document.getElementById('prev-canvas');
+      pc.width=side; pc.height=side;
+      pc.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,side,side);
+      srcCanvas=pc;
+      show('preview');
+    };
+    img.src=dataUrl;
+  }
+
+  /* ====================================================
+     QUIZ (flows directly into filter processing)
+  ==================================================== */
+  let quizScores={gulabi:0,kesari:0,neela:0,hara:0};
+  let currentQ=0;
+
+  function startQuiz(){
+    quizScores={gulabi:0,kesari:0,neela:0,hara:0};
+    currentQ=0;
+    renderQ(0);
+    show('quiz');
+  }
+
+  function renderQ(idx){
+    const q=QUESTIONS[idx];
+    ['qp0','qp1','qp2'].forEach((id,i)=>{
+      document.getElementById(id).className='q-pill '+(i<idx?'done':i===idx?'active':'');
+    });
+    document.getElementById('q-counter').textContent=`${idx+1} of ${QUESTIONS.length}`;
+    document.getElementById('q-text').textContent=q.text;
+
+    const container=document.getElementById('q-opts');
+    container.innerHTML='';
+    q.opts.forEach(opt=>{
+      const div=document.createElement('div');
+      div.className='q-opt';
+      div.innerHTML=`<span class="q-emo">${opt.e}</span><span>${opt.t}</span>`;
+      div.addEventListener('click',()=>{
+        if(div.classList.contains('chosen'))return;
+        div.classList.add('chosen');
+        Object.entries(opt.s).forEach(([k,v])=>quizScores[k]+=v);
+        setTimeout(()=>{
+          currentQ++;
+          if(currentQ>=QUESTIONS.length) finishQuizAndProcess();
+          else renderQ(currentQ);
+        },360);
+      });
+      container.appendChild(div);
+    });
+  }
+
+  function finishQuizAndProcess(){
+    // Determine personality
+    const winner=Object.entries(quizScores).sort((a,b)=>b[1]-a[1])[0][0];
+    chosenColor=PALETTE[winner];
+    runFilter();
+  }
+
+  /* ====================================================
+     HOLI FILTER ENGINE  (original gulal powder style)
+  ==================================================== */
+  function applyHoliFilter(src){
+    const W=src.width, H=src.height;
+    const out=document.createElement('canvas');
+    out.width=W; out.height=H;
+    const ctx=out.getContext('2d');
+
+    /* 1 – Draw original */
+    ctx.drawImage(src,0,0);
+
+    /* 2 – Warm saturation boost (soft-light) */
+    ctx.globalCompositeOperation='soft-light';
+    ctx.fillStyle='rgba(255,210,120,.10)'; ctx.fillRect(0,0,W,H);
+
+    /* 3 – Gulal splash blobs (screen) */
+    ctx.globalCompositeOperation='screen';
+    const splashPts=[
+      [W*.22+rnd(W*.12), H*.54+rnd(H*.12)], // left cheek
+      [W*.62+rnd(W*.12), H*.54+rnd(H*.12)], // right cheek
+      [W*.35+rnd(W*.30), H*.18+rnd(H*.14)], // forehead
+      [W*.20+rnd(W*.60), H*.04+rnd(H*.12)], // crown
+      [W*.42+rnd(W*.16), H*.42+rnd(H*.08)], // nose bridge
+      [W*.32+rnd(W*.36), H*.76+rnd(H*.08)], // chin
+      [W*.06+rnd(W*.08), H*.28+rnd(H*.16)], // left temple
+      [W*.86+rnd(W*.08), H*.28+rnd(H*.16)], // right temple
+    ];
+    const usedCols=shuffleArr([...COLORS]).slice(0,6);
+    splashPts.forEach(([x,y],i)=>drawGulalBlob(ctx,x,y,W,usedCols[i%usedCols.length]));
+
+    /* 4 – Fine powder dust (overlay) */
+    ctx.globalCompositeOperation='overlay';
+    for(let i=0;i<130;i++){
+      const col=COLORS[i%COLORS.length];
+      const x=Math.random()*W, y=Math.random()*H, r=Math.random()*4+1;
+      ctx.fillStyle=`rgba(${col[0]},${col[1]},${col[2]},${Math.random()*.28+.04})`;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+    }
+
+    /* 5 – Warm vignette (multiply) */
+    ctx.globalCompositeOperation='multiply';
+    const vig=ctx.createRadialGradient(W/2,H/2,W*.28,W/2,H/2,W*.78);
+    vig.addColorStop(0,'rgba(255,255,255,1)'); vig.addColorStop(1,'rgba(175,135,110,1)');
+    ctx.fillStyle=vig; ctx.fillRect(0,0,W,H);
+
+    ctx.globalCompositeOperation='source-over';
+    return out;
+  }
+
+  /* ── Gulal blob with satellite splatters ── */
+  function drawGulalBlob(ctx,cx,cy,W,col){
+    const R=W*(.09+Math.random()*.13), a=.4+Math.random()*.32;
+    const [r,g,b]=col;
+    const g1=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+    g1.addColorStop(0,`rgba(${r},${g},${b},${a})`);
+    g1.addColorStop(.45,`rgba(${r},${g},${b},${a*.65})`);
+    g1.addColorStop(.78,`rgba(${r},${g},${b},${a*.22})`);
+    g1.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.fill();
+    for(let j=0;j<4+Math.floor(Math.random()*5);j++){
+      const ang=(j/8)*Math.PI*2+Math.random()*.6, dist=R*(.55+Math.random()*.9);
+      const sx=cx+Math.cos(ang)*dist, sy=cy+Math.sin(ang)*dist;
+      const sr=R*(.07+Math.random()*.18), sa=a*(.25+Math.random()*.45);
+      const gS=ctx.createRadialGradient(sx,sy,0,sx,sy,sr);
+      gS.addColorStop(0,`rgba(${r},${g},${b},${sa})`); gS.addColorStop(1,`rgba(${r},${g},${b},0)`);
+      ctx.fillStyle=gS; ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  /* ====================================================
+     SHARE CARD — Single-Color Holi Vibe Card (3:4)
+     The entire card is themed to the user's ONE color.
+  ==================================================== */
+
+  /* Derives three very-dark bg stops from the personality color */
+  function colorToDarkBg(r,g,b){
+    const d=0.068;
+    return [
+      `rgb(${~~(r*d+2)},${~~(g*d)},${~~(b*d+3)})`,
+      `rgb(${~~(r*d*1.3+3)},${~~(g*d*.8+1)},${~~(b*d*1.1+4)})`,
+      `rgb(${~~(r*d+1)},${~~(g*d)},${~~(b*d+2)})`
+    ];
+  }
+
+  function generateCard(filtered, colorData){
+    const CW=480, CH=640;
+    const canvas=document.getElementById('share-canvas');
+    canvas.width=CW; canvas.height=CH;
+    const ctx=canvas.getContext('2d');
+
+    // rounded rect path helper
+    function rrect(x,y,w,h,r){
+      ctx.beginPath();
+      ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.arcTo(x+w,y,x+w,y+r,r);
+      ctx.lineTo(x+w,y+h-r); ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+      ctx.lineTo(x+r,y+h); ctx.arcTo(x,y+h,x,y+h-r,r);
+      ctx.lineTo(x,y+r); ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+    }
+
+    /* Pull color values — fall back to indigo if no quiz taken */
+    const [cr,cg,cb] = colorData ? colorData.rgb : [131,56,236];
+    const cHex       = colorData ? colorData.hex  : '#8338EC';
+    const darkStops  = colorToDarkBg(cr,cg,cb);
+
+    /* ── 1. Deep dark background themed to the personality color ── */
+    const bg=ctx.createLinearGradient(0,0,CW,CH);
+    bg.addColorStop(0,  darkStops[0]);
+    bg.addColorStop(.5, darkStops[1]);
+    bg.addColorStop(1,  darkStops[2]);
+    ctx.fillStyle=bg; ctx.fillRect(0,0,CW,CH);
+
+    /* ── 2. Corner glow orbs — all in the ONE personality color ── */
+    // Top-left bloom
+    const g1=ctx.createRadialGradient(0,0,0,0,0,220);
+    g1.addColorStop(0,`rgba(${cr},${cg},${cb},.42)`); g1.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g1; ctx.fillRect(0,0,CW,CH);
+    // Bottom-right bloom
+    const g2=ctx.createRadialGradient(CW,CH,0,CW,CH,200);
+    g2.addColorStop(0,`rgba(${cr},${cg},${cb},.36)`); g2.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g2; ctx.fillRect(0,0,CW,CH);
+    // Centre soft wash (behind photo)
+    const g3=ctx.createRadialGradient(CW/2,125,20,CW/2,125,200);
+    g3.addColorStop(0,`rgba(${cr},${cg},${cb},.16)`); g3.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g3; ctx.fillRect(0,0,CW,CH);
+
+    /* ── 3. Scattered micro-dust — personality color + white ── */
+    for(let i=0;i<85;i++){
+      ctx.globalAlpha=Math.random()*.3+.05;
+      ctx.fillStyle=i<65?cHex:'#ffffff';
+      ctx.beginPath();
+      ctx.arc(Math.random()*CW,Math.random()*CH,Math.random()*3.2+.5,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    /* ── 4. Photo circle — glow ring in personality color ── */
+    const imgD=196, imgX=(CW-imgD)/2, imgY=26;
+    const iCX=CW/2, iCY=imgY+imgD/2, iR=imgD/2;
+
+    // Outer glow
+    const glowG=ctx.createRadialGradient(iCX,iCY,iR*.55,iCX,iCY,iR+34);
+    glowG.addColorStop(0,`rgba(${cr},${cg},${cb},0)`);
+    glowG.addColorStop(.5,`rgba(${cr},${cg},${cb},.60)`);
+    glowG.addColorStop(.8,'rgba(255,255,255,.18)');
+    glowG.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glowG; ctx.beginPath(); ctx.arc(iCX,iCY,iR+34,0,Math.PI*2); ctx.fill();
+
+    // Photo
+    ctx.save(); ctx.beginPath(); ctx.arc(iCX,iCY,iR,0,Math.PI*2); ctx.clip();
+    ctx.drawImage(filtered,imgX,imgY,imgD,imgD); ctx.restore();
+
+    // Colored border ring
+    ctx.strokeStyle=`rgba(${cr},${cg},${cb},.85)`; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(iCX,iCY,iR,0,Math.PI*2); ctx.stroke();
+    // White inner highlight ring
+    ctx.strokeStyle='rgba(255,255,255,.2)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.arc(iCX,iCY,iR-2,0,Math.PI*2); ctx.stroke();
+
+    /* ── 5. Title block ── */
+    const photoBot = imgY + imgD; // 222
+    ctx.textAlign='center';
+
+    ctx.fillStyle='rgba(255,255,255,.96)';
+    ctx.font="italic 700 24px 'Playfair Display',serif";
+    ctx.fillText('My Holi Vibe', CW/2, photoBot+36);
+
+    ctx.fillStyle='rgba(255,255,255,1)';
+    ctx.font="900 46px 'Playfair Display',serif";
+    ctx.fillText('2026', CW/2, photoBot+82);
+
+    ctx.fillStyle=`rgba(${cr},${cg},${cb},.92)`;
+    ctx.font="600 12px 'DM Sans',sans-serif";
+    ctx.fillText('#HoliMood  ✦  #BuraPakadGaye', CW/2, photoBot+108);
+
+    /* ── 6. Separator ── */
+    const sepY = photoBot + 126;
+    const sepG=ctx.createLinearGradient(CW*.1,sepY,CW*.9,sepY);
+    sepG.addColorStop(0,'rgba(0,0,0,0)');
+    sepG.addColorStop(.3,`rgba(${cr},${cg},${cb},.55)`);
+    sepG.addColorStop(.7,`rgba(${cr},${cg},${cb},.55)`);
+    sepG.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.strokeStyle=sepG; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(CW*.1,sepY); ctx.lineTo(CW*.9,sepY); ctx.stroke();
+
+    /* ── 7. YOUR HOLI COLOR panel ── */
+    if(colorData){
+      const bX=14, bY=sepY+14, bW=CW-28, bH=236;
+
+      // Panel background: color-tinted glass
+      const panBg=ctx.createLinearGradient(bX,bY,bX+bW,bY+bH);
+      panBg.addColorStop(0,`rgba(${cr},${cg},${cb},.20)`);
+      panBg.addColorStop(.5,`rgba(${cr},${cg},${cb},.11)`);
+      panBg.addColorStop(1,`rgba(${cr},${cg},${cb},.18)`);
+      ctx.fillStyle=panBg; rrect(bX,bY,bW,bH,18); ctx.fill();
+
+      // Panel border
+      ctx.strokeStyle=`rgba(${cr},${cg},${cb},.40)`; ctx.lineWidth=1.5;
+      rrect(bX,bY,bW,bH,18); ctx.stroke();
+
+      // Top shimmer line
+      const shimmer=ctx.createLinearGradient(bX,bY,bX+bW,bY);
+      shimmer.addColorStop(0,'rgba(255,255,255,0)');
+      shimmer.addColorStop(.3,'rgba(255,255,255,.22)');
+      shimmer.addColorStop(.7,'rgba(255,255,255,.22)');
+      shimmer.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.strokeStyle=shimmer; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(bX+18,bY+1); ctx.lineTo(bX+bW-18,bY+1); ctx.stroke();
+
+      // Big emoji
+      ctx.font='38px serif'; ctx.textAlign='center';
+      ctx.fillText(colorData.emoji, CW/2, bY+48);
+
+      // "YOUR HOLI COLOR OF THE DAY" eyebrow
+      ctx.fillStyle=`rgba(${cr},${cg},${cb},.75)`;
+      ctx.font="700 9px 'DM Sans',sans-serif";
+      ctx.fillText('YOUR  HOLI  COLOR  OF  THE  DAY', CW/2, bY+68);
+
+      // BIG color name — this is the hero
+      ctx.fillStyle=cHex;
+      ctx.font="900 30px 'Playfair Display',serif";
+      ctx.fillText(colorData.name, CW/2, bY+100);
+
+      // Trait pill
+      ctx.font="600 10px 'DM Sans',sans-serif";
+      const tw = ctx.measureText(colorData.trait).width;
+      const pW=tw+26, pH=20, pX=CW/2-pW/2, pY=bY+110;
+      ctx.fillStyle=`rgba(${cr},${cg},${cb},.22)`;
+      rrect(pX,pY,pW,pH,100); ctx.fill();
+      ctx.strokeStyle=`rgba(${cr},${cg},${cb},.55)`; ctx.lineWidth=1;
+      rrect(pX,pY,pW,pH,100); ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.92)';
+      ctx.fillText(colorData.trait, CW/2, pY+13.5);
+
+      // Description (2 lines, white readable)
+      ctx.fillStyle='rgba(255,255,255,.55)';
+      ctx.font="300 11px 'DM Sans',sans-serif";
+      const dWords=colorData.desc.split(' ');
+      let dLine='', dLines=[];
+      dWords.forEach(w=>{ const t=dLine?dLine+' '+w:w; if(t.length>54){dLines.push(dLine);dLine=w}else dLine=t; });
+      dLines.push(dLine);
+      dLines.slice(0,2).forEach((l,i)=>ctx.fillText(l, CW/2, bY+154+i*16));
+
+      // Lucky blessing
+      ctx.fillStyle=`rgba(${cr},${cg},${cb},.95)`;
+      ctx.font="500 11px 'DM Sans',sans-serif";
+      ctx.fillText(`✦  Lucky Blessing: ${colorData.lucky}`, CW/2, bY+196);
+
+      // Color match (white, muted)
+      ctx.fillStyle='rgba(255,255,255,.42)';
+      ctx.font="400 10px 'DM Sans',sans-serif";
+      ctx.fillText(`Color Match: ${colorData.matchEmoji} ${colorData.matchName}  ·  ${colorData.matchSub}`, CW/2, bY+214);
+    }
+
+    /* ── 8. Footer ── */
+    const footY = CH - 30;
+    const footG=ctx.createLinearGradient(CW*.18,footY-12,CW*.82,footY-12);
+    footG.addColorStop(0,'rgba(0,0,0,0)');
+    footG.addColorStop(.5,`rgba(${cr},${cg},${cb},.25)`);
+    footG.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.strokeStyle=footG; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(CW*.18,footY-12); ctx.lineTo(CW*.82,footY-12); ctx.stroke();
+
+    ctx.textAlign='center';
+    ctx.fillStyle='rgba(255,255,255,.22)'; ctx.font="400 10px 'DM Sans',sans-serif";
+    ctx.fillText('✦  Holi Selfie Filter  ✦  2026', CW/2, footY+2);
+    ctx.font='12px serif';
+    ctx.fillText('🎨  🌈  ✨  🎉  💫  🪅', CW/2, footY+18);
+  }
+
+  /* ====================================================
+     CONFETTI
+  ==================================================== */
+  (function(){
+    const cv=document.getElementById('confetti'), cx=cv.getContext('2d');
+    let pts=[];
+    function resize(){cv.width=innerWidth;cv.height=innerHeight}
+    resize(); window.addEventListener('resize',resize);
+    window.burstConfetti=function(){
+      resize();
+      const cols=['#FF006E','#FB5607','#FFBE0B','#8338EC','#3A86FF','#06D6A0','#FF4FD8','#fff'];
+      for(let i=0;i<90;i++){
+        const ang=Math.random()*Math.PI*2, spd=Math.random()*9+3;
+        pts.push({x:innerWidth/2,y:innerHeight/2,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-5.5,
+          col:cols[Math.floor(Math.random()*cols.length)],sz:Math.random()*8+3,
+          rot:Math.random()*360,rs:(Math.random()-.5)*11,life:1,dec:Math.random()*.013+.007,rect:Math.random()>.5});
+      }
+      requestAnimationFrame(tick);
+    };
+    function tick(){
+      cx.clearRect(0,0,cv.width,cv.height);
+      pts=pts.filter(p=>p.life>0);
+      pts.forEach(p=>{
+        p.x+=p.vx;p.y+=p.vy;p.vy+=.26;p.vx*=.99;p.rot+=p.rs;p.life-=p.dec;
+        cx.save();cx.globalAlpha=Math.max(0,p.life);cx.fillStyle=p.col;
+        cx.translate(p.x,p.y);cx.rotate(p.rot*Math.PI/180);
+        if(p.rect) cx.fillRect(-p.sz/2,-p.sz/4,p.sz,p.sz/2);
+        else{cx.beginPath();cx.arc(0,0,p.sz/2,0,Math.PI*2);cx.fill();}
+        cx.restore();
+      });
+      if(pts.length) requestAnimationFrame(tick);
+      else cx.clearRect(0,0,cv.width,cv.height);
+    }
+  })();
+
+  /* ====================================================
+     FILTER FLOW
+  ==================================================== */
+  async function runFilter(){
+    show('proc');
+    const pf=document.getElementById('prog-fill');
+    pf.style.animation='none'; void pf.offsetWidth;
+    pf.style.animation='pA 2s ease-out forwards';
+    await sleep(2150);
+    const filtered=applyHoliFilter(srcCanvas);
+    generateCard(filtered, chosenColor);
+    show('result');
+    setTimeout(()=>window.burstConfetti(),320);
+  }
+
+  /* ====================================================
+     HELPERS
+  ==================================================== */
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const rnd=n=>Math.random()*n;
+  function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a}
+
+  /* ====================================================
+     EVENT LISTENERS
+  ==================================================== */
+  document.getElementById('btn-cam').addEventListener('click', startCamera);
+  document.getElementById('btn-up').addEventListener('click', triggerUpload);
+  document.getElementById('btn-shutter').addEventListener('click', capturePhoto);
+  document.getElementById('btn-cancel-cam').addEventListener('click', ()=>{ stopCamera(); show('home'); });
+
+  // "Apply Holi Filter" now opens the quiz first
+  document.getElementById('btn-start-quiz').addEventListener('click', startQuiz);
+  document.getElementById('btn-retake').addEventListener('click', ()=>show('home'));
+
+  document.getElementById('btn-dl').addEventListener('click', ()=>{
+    const a=document.createElement('a');
+    a.download='my-holi-vibe-2026.png';
+    a.href=document.getElementById('share-canvas').toDataURL('image/png');
+    a.click();
+  });
+
+  document.getElementById('btn-again').addEventListener('click', ()=>{
+    srcCanvas=null; chosenColor=null;
+    document.getElementById('prev-canvas').getContext('2d').clearRect(0,0,9999,9999);
+    show('home');
+  });
+  </script>
+</body>
+</html>
